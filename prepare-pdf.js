@@ -44,7 +44,7 @@ async function prepareDocumentForPrinter(fileBuffer, originalFilename, options =
 
         const pageW = shouldBeLandscape ? TARGET_PAGE_H : TARGET_PAGE_W;
         const pageH = shouldBeLandscape ? TARGET_PAGE_W : TARGET_PAGE_H;
-        const bottomMarginPt = typeof options.bottomMarginPt === "number" ? options.bottomMarginPt : 72; // 1.0 inch
+        const bottomMarginPt = typeof options.bottomMarginPt === "number" ? options.bottomMarginPt : 0;
         const availH = pageH - bottomMarginPt;
 
         const scale = Math.min(pageW / img.width, availH / img.height);
@@ -114,15 +114,18 @@ async function prepareDocumentForPrinter(fileBuffer, originalFilename, options =
 
       const targetW = shouldBeLandscape ? TARGET_PAGE_H : TARGET_PAGE_W;
       const targetH = shouldBeLandscape ? TARGET_PAGE_W : TARGET_PAGE_H;
-      const bottomMarginPt = typeof options.bottomMarginPt === "number" ? options.bottomMarginPt : 72; // 1.0 inch
+      const bottomMarginPt = typeof options.bottomMarginPt === "number" ? options.bottomMarginPt : 0;
       const targetAvailH = targetH - bottomMarginPt;
 
-      // Uniform aspect-ratio preserving scaling: eliminates vertical stretching
-      const scale = Math.min(targetW / visualW, targetAvailH / visualH);
+      // 100% 1:1 true scale: never shrink documents that already fit within target dimensions!
+      let scale = 1.0;
+      if (visualW > targetW || visualH > targetAvailH) {
+        scale = Math.min(targetW / visualW, targetAvailH / visualH);
+      }
       const drawW = visualW * scale;
       const drawH = visualH * scale;
       const x = (targetW - drawW) / 2;
-      const y = targetH - drawH; // Top-aligned in PDF space, leaving bottom margin blank
+      const y = targetH - drawH; // Top-aligned in PDF space
 
       const outPage = outDoc.addPage([targetW, targetH]);
 
